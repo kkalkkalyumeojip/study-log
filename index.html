@@ -659,6 +659,11 @@
 
         // 앱 시작
         window.onload = init;
+
+        // PWA 서비스 워커 등록
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js');
+        }
     </script>
 </body>
 </html>
