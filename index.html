@@ -1,0 +1,687 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="StudyLog">
+    <title>StudyLog - 나만의 공부 기록 앱</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234f46e5'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='96'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234f46e5'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='96'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+    <link rel="manifest" id="pwa-manifest">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+        .subject-chip.active { color: white; transform: scale(1.03); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl">📚</span>
+                <h1 class="text-xl font-bold text-indigo-600 tracking-tight">StudyLog</h1>
+            </div>
+            <div class="text-sm font-medium text-slate-500" id="current-date"></div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+        
+        <!-- 1. 타이머 섹션 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8 text-center">
+            <div class="mb-4">
+                <p class="text-sm font-medium text-slate-500 mb-3">공부할 과목을 선택하세요</p>
+                <div id="subject-buttons" class="flex flex-wrap justify-center gap-2 max-w-xl mx-auto">
+                    <button type="button" data-subject="국어" class="subject-chip active px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-indigo-50 transition">국어</button>
+                    <button type="button" data-subject="수학" class="subject-chip px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-indigo-50 transition">수학</button>
+                    <button type="button" data-subject="영어" class="subject-chip px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-indigo-50 transition">영어</button>
+                    <button type="button" data-subject="통합과학" class="subject-chip px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-indigo-50 transition">통합과학</button>
+                    <button type="button" data-subject="통합사회" class="subject-chip px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-indigo-50 transition">통합사회</button>
+                    <button type="button" data-subject="한국사" class="subject-chip px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 bg-slate-50 hover:bg-indigo-50 transition">한국사</button>
+                </div>
+            </div>
+
+            <!-- 시간 표시 -->
+            <div id="timer-display" class="text-5xl md:text-7xl font-bold text-slate-800 tracking-wider my-6 font-mono">
+                00:00:00
+            </div>
+
+            <!-- 컨트롤 버튼 -->
+            <div class="flex flex-wrap justify-center gap-3">
+                <button id="start-btn" class="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition transform active:scale-95">
+                    시작하기
+                </button>
+                <button id="pause-btn" class="hidden px-8 py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl shadow-md transition transform active:scale-95">
+                    일시정지
+                </button>
+                <button id="save-btn" class="px-8 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition transform active:scale-95 disabled:opacity-50" disabled>
+                    기록 저장
+                </button>
+                <button id="reset-btn" class="px-6 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-xl transition active:scale-95">
+                    초기화
+                </button>
+            </div>
+            
+            <!-- 알림 메시지 박스 -->
+            <div id="toast-msg" class="mt-4 h-6 text-sm font-medium text-indigo-600 transition-opacity opacity-0"></div>
+        </section>
+
+        <!-- 2. 오늘의 통계 카드 -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <p class="text-sm text-slate-500 font-medium">오늘 총 공부 시간</p>
+                <p id="today-total-time" class="text-2xl font-bold text-indigo-600 mt-1">0시간 0분</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <p class="text-sm text-slate-500 font-medium">완료한 세션</p>
+                <p id="today-session-count" class="text-2xl font-bold text-slate-800 mt-1">0회</p>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <p class="text-sm text-slate-500 font-medium">가장 많이 한 과목</p>
+                <p id="top-subject" class="text-2xl font-bold text-emerald-600 mt-1 truncate">-</p>
+            </div>
+        </section>
+
+        <!-- 2-1. 그래프 통계 섹션 (일/주/월, 막대/원) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <h2 class="text-lg font-bold text-slate-800">학습 통계 그래프</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- 기간 선택 -->
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                        <button data-period="day" class="period-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition">일</button>
+                        <button data-period="week" class="period-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-indigo-600 transition">주</button>
+                        <button data-period="month" class="period-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-indigo-600 transition">월</button>
+                    </div>
+                    <!-- 그래프 종류 선택 -->
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                        <button data-type="bar" class="chart-type-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-indigo-600 shadow-sm transition">막대</button>
+                        <button data-type="doughnut" class="chart-type-btn px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-indigo-600 transition">원형</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="relative w-full h-64 sm:h-72 flex items-center justify-center">
+                <canvas id="studyChart"></canvas>
+                <div id="chart-empty-msg" class="hidden absolute inset-0 flex items-center justify-center text-slate-400 text-sm">
+                    선택한 기간에 공부 기록이 없습니다.
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 공부 기록 리스트 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-slate-800">최근 공부 기록</h2>
+                <button id="clear-all-btn" class="text-xs text-rose-500 hover:underline font-medium">전체 삭제</button>
+            </div>
+            
+            <div id="log-list" class="space-y-3">
+                <!-- 기록이 여기에 추가됩니다 -->
+                <div class="text-center py-8 text-slate-400 text-sm">
+                    아직 기록된 공부가 없어요. 위에서 타이머를 시작해보세요!
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 공부 기록 세부 저장 모달 -->
+    <div id="save-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6 space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-800">세부 기록 작성 / 수정</h3>
+                <button id="close-modal-btn" type="button" class="text-slate-400 hover:text-slate-600 text-lg leading-none p-1">✕</button>
+            </div>
+
+            <form id="save-log-form" class="space-y-4">
+                <!-- 과목 & 시간 요약 -->
+                <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-100">
+                    <div>
+                        <p class="text-xs text-slate-500">과목</p>
+                        <p id="modal-subject" class="font-bold text-slate-800">국어</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-500">공부 시간</p>
+                        <p id="modal-duration" class="font-mono font-bold text-indigo-600">00:00:00</p>
+                    </div>
+                </div>
+
+                <!-- 단원 / 교재명 -->
+                <div>
+                    <label for="modal-topic" class="block text-sm font-semibold text-slate-700 mb-1">단원 / 교재명</label>
+                    <input id="modal-topic" type="text" placeholder="예: 비문학 독해 3강, 수1 지수함수" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+
+                <!-- 집중도 평가 -->
+                <div>
+                    <p class="block text-sm font-semibold text-slate-700 mb-1.5">집중도</p>
+                    <div id="focus-buttons" class="flex gap-2">
+                        <button type="button" data-focus="1" class="focus-btn flex-1 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-amber-50 transition">1점</button>
+                        <button type="button" data-focus="2" class="focus-btn flex-1 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-amber-50 transition">2점</button>
+                        <button type="button" data-focus="3" class="focus-btn flex-1 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-amber-50 transition">3점</button>
+                        <button type="button" data-focus="4" class="focus-btn flex-1 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-amber-50 transition">4점</button>
+                        <button type="button" data-focus="5" class="focus-btn flex-1 py-2 rounded-xl border border-amber-400 bg-amber-50 text-xs font-semibold text-amber-700 transition">5점</button>
+                    </div>
+                </div>
+
+                <!-- 세부 메모 -->
+                <div>
+                    <label for="modal-memo" class="block text-sm font-semibold text-slate-700 mb-1">세부 내용 메모</label>
+                    <textarea id="modal-memo" rows="3" placeholder="오늘 배운 핵심 내용, 헷갈렸던 문제 등을 자유롭게 적어보세요." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none"></textarea>
+                </div>
+
+                <!-- 버튼 영역 -->
+                <div class="flex gap-2 pt-2">
+                    <button id="cancel-modal-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                        취소
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">
+                        저장하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 고정 과목 목록 및 색상
+        const SUBJECTS = ['국어', '수학', '영어', '통합과학', '통합사회', '한국사'];
+        const SUBJECT_COLORS = {
+            '국어': '#ef4444',     // red
+            '수학': '#3b82f6',     // blue
+            '영어': '#10b981',     // emerald
+            '통합과학': '#8b5cf6', // violet
+            '통합사회': '#f59e0b', // amber
+            '한국사': '#ec4899'    // pink
+        };
+
+        // 상태 변수 관리
+        let timerInterval = null;
+        let elapsedSeconds = 0;
+        let isRunning = false;
+        let selectedSubject = '국어';
+        let currentPeriod = 'day'; // 'day' | 'week' | 'month'
+        let currentChartType = 'bar'; // 'bar' | 'doughnut'
+        let studyChart = null;
+        let selectedFocus = 5;
+        let editingLogId = null; // 세부 기록을 수정 중인 기록 ID
+        let logs = JSON.parse(localStorage.getItem('studyLogs')) || [];
+
+        // DOM 요소 선택
+        const dateEl = document.getElementById('current-date');
+        const subjectButtons = document.querySelectorAll('.subject-chip');
+        const periodButtons = document.querySelectorAll('.period-btn');
+        const chartTypeButtons = document.querySelectorAll('.chart-type-btn');
+        const timerDisplay = document.getElementById('timer-display');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const toastMsg = document.getElementById('toast-msg');
+        
+        const todayTotalTimeEl = document.getElementById('today-total-time');
+        const todaySessionCountEl = document.getElementById('today-session-count');
+        const topSubjectEl = document.getElementById('top-subject');
+        const logListEl = document.getElementById('log-list');
+        const clearAllBtn = document.getElementById('clear-all-btn');
+        const chartEmptyMsg = document.getElementById('chart-empty-msg');
+
+        // 모달 DOM 요소
+        const saveModal = document.getElementById('save-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const cancelModalBtn = document.getElementById('cancel-modal-btn');
+        const saveLogForm = document.getElementById('save-log-form');
+        const modalSubject = document.getElementById('modal-subject');
+        const modalDuration = document.getElementById('modal-duration');
+        const modalTopic = document.getElementById('modal-topic');
+        const modalMemo = document.getElementById('modal-memo');
+        const focusButtons = document.querySelectorAll('.focus-btn');
+
+        // 초기화
+        function init() {
+            const today = new Date();
+            dateEl.textContent = today.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+            
+            // 과목 버튼 색상 업데이트 함수
+            function updateSubjectButtonColors() {
+                subjectButtons.forEach(btn => {
+                    const isSelected = btn.dataset.subject === selectedSubject;
+                    const color = SUBJECT_COLORS[btn.dataset.subject] || '#4f46e5';
+                    btn.classList.toggle('active', isSelected);
+                    if (isSelected) {
+                        btn.style.backgroundColor = color;
+                        btn.style.borderColor = color;
+                        btn.style.color = '#ffffff';
+                    } else {
+                        btn.style.backgroundColor = '';
+                        btn.style.borderColor = '';
+                        btn.style.color = '';
+                    }
+                });
+            }
+
+            // 초기 과목 색상 적용
+            updateSubjectButtonColors();
+
+            // 과목 선택 이벤트
+            subjectButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedSubject = btn.dataset.subject;
+                    updateSubjectButtonColors();
+                });
+            });
+
+            // 기간 선택 이벤트
+            periodButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    periodButtons.forEach(b => {
+                        b.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                        b.classList.add('text-slate-600');
+                    });
+                    btn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+                    currentPeriod = btn.dataset.period;
+                    renderChart();
+                });
+            });
+
+            // 차트 종류 선택 이벤트
+            chartTypeButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    chartTypeButtons.forEach(b => {
+                        b.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                        b.classList.add('text-slate-600');
+                    });
+                    btn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+                    currentChartType = btn.dataset.type;
+                    renderChart();
+                });
+            });
+
+            // 집중도 버튼 선택 이벤트
+            focusButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedFocus = Number(btn.dataset.focus);
+                    updateFocusButtonUI();
+                });
+            });
+
+            renderLogs();
+            updateStats();
+            renderChart();
+        }
+
+        // 집중도 버튼 UI 업데이트
+        function updateFocusButtonUI() {
+            focusButtons.forEach(btn => {
+                const isSelected = Number(btn.dataset.focus) === selectedFocus;
+                btn.classList.toggle('border-amber-400', isSelected);
+                btn.classList.toggle('bg-amber-50', isSelected);
+                btn.classList.toggle('text-amber-700', isSelected);
+                btn.classList.toggle('border-slate-200', !isSelected);
+                btn.classList.toggle('text-slate-600', !isSelected);
+            });
+        }
+
+        // 모달 열기/닫기 (완료된 기록을 자율적으로 편집)
+        function openEditModal(id) {
+            const targetLog = logs.find(log => log.id === id);
+            if (!targetLog) return;
+
+            editingLogId = id;
+            modalSubject.textContent = targetLog.subject;
+            modalDuration.textContent = formatTime(targetLog.duration);
+            modalTopic.value = targetLog.topic || '';
+            modalMemo.value = targetLog.memo || '';
+            selectedFocus = targetLog.focus || 5;
+            updateFocusButtonUI();
+            saveModal.classList.remove('hidden');
+            modalTopic.focus();
+        }
+
+        function closeSaveModal() {
+            editingLogId = null;
+            saveModal.classList.add('hidden');
+        }
+
+        // 메시지 표시 함수 (alert 대체)
+        function showToast(message) {
+            toastMsg.textContent = message;
+            toastMsg.classList.remove('opacity-0');
+            setTimeout(() => {
+                toastMsg.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // 초를 HH:MM:SS 형식으로 변환
+        function formatTime(totalSeconds) {
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            const secs = totalSeconds % 60;
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // 초를 한글 시간/분 형식으로 변환
+        function formatKoreanDuration(totalSeconds) {
+            const hrs = Math.floor(totalSeconds / 3600);
+            const mins = Math.floor((totalSeconds % 3600) / 60);
+            if (hrs === 0 && mins === 0) return `${totalSeconds}초`;
+            if (hrs === 0) return `${mins}분`;
+            return `${hrs}시간 ${mins}분`;
+        }
+
+        // 타이머 시작
+        startBtn.addEventListener('click', () => {
+            if (!isRunning) {
+                isRunning = true;
+                startBtn.classList.add('hidden');
+                pauseBtn.classList.remove('hidden');
+                saveBtn.disabled = false;
+                
+                timerInterval = setInterval(() => {
+                    elapsedSeconds++;
+                    timerDisplay.textContent = formatTime(elapsedSeconds);
+                }, 1000);
+                showToast('집중 모드 시작! 화이팅하세요 🔥');
+            }
+        });
+
+        // 타이머 일시정지
+        pauseBtn.addEventListener('click', () => {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                isRunning = false;
+                pauseBtn.classList.add('hidden');
+                startBtn.classList.remove('hidden');
+                startBtn.textContent = '계속하기';
+                showToast('잠시 휴식 중... ☕');
+            }
+        });
+
+        // 타이머 초기화
+        resetBtn.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            isRunning = false;
+            elapsedSeconds = 0;
+            timerDisplay.textContent = '00:00:00';
+            startBtn.classList.remove('hidden');
+            startBtn.textContent = '시작하기';
+            pauseBtn.classList.add('hidden');
+            saveBtn.disabled = true;
+        });
+
+        // 기록 저장 버튼 클릭 -> 바로 저장 (모달 강제 표시 안 함)
+        saveBtn.addEventListener('click', () => {
+            if (elapsedSeconds < 1) {
+                showToast('최소 1초 이상 공부한 기록만 저장할 수 있어요.');
+                return;
+            }
+
+            const subject = selectedSubject;
+            const now = new Date();
+            const newLog = {
+                id: Date.now(),
+                subject: subject,
+                duration: elapsedSeconds,
+                topic: '',
+                memo: '',
+                focus: null,
+                dateStr: now.toISOString().split('T')[0],
+                timeStr: now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            logs.unshift(newLog);
+            localStorage.setItem('studyLogs', JSON.stringify(logs));
+
+            resetBtn.click();
+            renderLogs();
+            updateStats();
+            renderChart();
+            showToast(`"${subject}" 기록이 저장되었습니다! 필요하면 아래에서 세부 기록을 써보세요 🎉`);
+        });
+
+        closeModalBtn.addEventListener('click', closeSaveModal);
+        cancelModalBtn.addEventListener('click', closeSaveModal);
+        saveModal.addEventListener('click', (e) => {
+            if (e.target === saveModal) closeSaveModal();
+        });
+
+        // 모달 폼에서 기존 기록의 세부 내용 업데이트
+        saveLogForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (editingLogId === null) return;
+
+            const targetIndex = logs.findIndex(log => log.id === editingLogId);
+            if (targetIndex === -1) return;
+
+            logs[targetIndex].topic = modalTopic.value.trim();
+            logs[targetIndex].memo = modalMemo.value.trim();
+            logs[targetIndex].focus = selectedFocus;
+
+            localStorage.setItem('studyLogs', JSON.stringify(logs));
+            closeSaveModal();
+            renderLogs();
+            showToast('세부 기록이 저장되었습니다! ✍️');
+        });
+
+        // 기록 삭제
+        function deleteLog(id) {
+            logs = logs.filter(log => log.id !== id);
+            localStorage.setItem('studyLogs', JSON.stringify(logs));
+            renderLogs();
+            updateStats();
+            renderChart();
+            showToast('기록이 삭제되었습니다.');
+        }
+
+        // 전체 삭제
+        clearAllBtn.addEventListener('click', () => {
+            if (logs.length === 0) return;
+            logs = [];
+            localStorage.setItem('studyLogs', JSON.stringify(logs));
+            renderLogs();
+            updateStats();
+            renderChart();
+            showToast('모든 기록이 초기화되었습니다.');
+        });
+
+        // 기록 목록 렌더링
+        function renderLogs() {
+            if (logs.length === 0) {
+                logListEl.innerHTML = `
+                    <div class="text-center py-8 text-slate-400 text-sm">
+                        아직 기록된 공부가 없어요. 위에서 타이머를 시작해보세요!
+                    </div>`;
+                return;
+            }
+
+            logListEl.innerHTML = logs.map(log => {
+                const bgColor = SUBJECT_COLORS[log.subject] || '#6366f1';
+                const focusStars = log.focus ? '★'.repeat(log.focus) + '☆'.repeat(5 - log.focus) : '';
+                return `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 hover:border-indigo-200 transition space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-full text-white flex items-center justify-center font-bold text-sm shrink-0" style="background-color: ${bgColor}">
+                                ${log.subject.slice(0, 1)}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h3 class="font-semibold text-slate-800">${log.subject}</h3>
+                                    ${log.topic ? `<span class="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${log.topic}</span>` : ''}
+                                </div>
+                                <p class="text-xs text-slate-400">
+                                    ${log.dateStr} · ${log.timeStr}
+                                    ${focusStars ? `<span class="ml-1.5 text-amber-500">${focusStars}</span>` : ''}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-3 shrink-0">
+                            <span class="font-mono font-semibold text-indigo-600">${formatKoreanDuration(log.duration)}</span>
+                            <button onclick="openEditModal(${log.id})" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-semibold transition" title="세부 기록 작성/수정">
+                                세부 기록
+                            </button>
+                            <button onclick="deleteLog(${log.id})" class="text-slate-400 hover:text-rose-500 transition text-sm p-1" title="삭제">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                    ${log.memo ? `<p class="text-sm text-slate-600 bg-white rounded-lg p-3 border border-slate-100 whitespace-pre-wrap">${log.memo}</p>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        // 기간별 필터링 함수
+        function getFilteredLogsByPeriod(period) {
+            const now = new Date();
+            const todayStr = now.toISOString().split('T')[0];
+
+            if (period === 'day') {
+                return logs.filter(log => log.dateStr === todayStr);
+            } else if (period === 'week') {
+                const sevenDaysAgo = new Date();
+                sevenDaysAgo.setDate(now.getDate() - 6);
+                const startStr = sevenDaysAgo.toISOString().split('T')[0];
+                return logs.filter(log => log.dateStr >= startStr && log.dateStr <= todayStr);
+            } else if (period === 'month') {
+                const yearMonth = todayStr.slice(0, 7); // YYYY-MM
+                return logs.filter(log => log.dateStr.startsWith(yearMonth));
+            }
+            return logs;
+        }
+
+        // 그래프 렌더링
+        function renderChart() {
+            const filteredLogs = getFilteredLogsByPeriod(currentPeriod);
+            const canvas = document.getElementById('studyChart');
+            const ctx = canvas.getContext('2d');
+
+            if (studyChart) {
+                studyChart.destroy();
+            }
+
+            if (filteredLogs.length === 0) {
+                chartEmptyMsg.classList.remove('hidden');
+                canvas.classList.add('opacity-20');
+            } else {
+                chartEmptyMsg.classList.add('hidden');
+                canvas.classList.remove('opacity-20');
+            }
+
+            // 과목별 합산 (분 단위)
+            const subjectSeconds = {};
+            SUBJECTS.forEach(s => subjectSeconds[s] = 0);
+            filteredLogs.forEach(log => {
+                if (subjectSeconds[log.subject] !== undefined) {
+                    subjectSeconds[log.subject] += log.duration;
+                } else {
+                    subjectSeconds[log.subject] = (subjectSeconds[log.subject] || 0) + log.duration;
+                }
+            });
+
+            const labels = SUBJECTS;
+            const dataMinutes = labels.map(s => Number((subjectSeconds[s] / 60).toFixed(1)));
+            const colors = labels.map(s => SUBJECT_COLORS[s]);
+
+            studyChart = new Chart(ctx, {
+                type: currentChartType,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '공부 시간 (분)',
+                        data: dataMinutes,
+                        backgroundColor: colors,
+                        borderRadius: currentChartType === 'bar' ? 8 : 0,
+                        borderWidth: currentChartType === 'doughnut' ? 2 : 0,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: currentChartType === 'doughnut',
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const mins = context.raw || 0;
+                                    return ` ${context.label}: ${mins}분`;
+                                }
+                            }
+                        }
+                    },
+                    scales: currentChartType === 'bar' ? {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: '분 (min)' }
+                        }
+                    } : {}
+                }
+            });
+        }
+
+        // 통계 업데이트
+        function updateStats() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const todayLogs = logs.filter(log => log.dateStr === todayStr);
+            
+            const totalSeconds = todayLogs.reduce((sum, log) => sum + log.duration, 0);
+            todayTotalTimeEl.textContent = formatKoreanDuration(totalSeconds);
+            todaySessionCountEl.textContent = `${todayLogs.length}회`;
+
+            if (todayLogs.length > 0) {
+                const subjectMap = {};
+                todayLogs.forEach(log => {
+                    subjectMap[log.subject] = (subjectMap[log.subject] || 0) + log.duration;
+                });
+                const topSubject = Object.keys(subjectMap).reduce((a, b) => subjectMap[a] > subjectMap[b] ? a : b);
+                topSubjectEl.textContent = topSubject;
+            } else {
+                topSubjectEl.textContent = '-';
+            }
+        }
+
+        // 앱 시작
+        window.onload = init;
+
+        // PWA 매니페스트 동적 생성 (단일 파일에서도 앱 설치 정보 인식)
+        (function setupPWA() {
+            const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234f46e5'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='96'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E";
+            const manifest = {
+                name: 'StudyLog - 나만의 공부 기록 앱',
+                short_name: 'StudyLog',
+                start_url: './',
+                display: 'standalone',
+                background_color: '#f8fafc',
+                theme_color: '#4f46e5',
+                icons: [
+                    { src: iconSvg, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                    { src: iconSvg, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                ]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const manifestEl = document.getElementById('pwa-manifest');
+            if (manifestEl) {
+                manifestEl.setAttribute('href', URL.createObjectURL(manifestBlob));
+            }
+        })();
+    </script>
+</body>
+</html>
+```
